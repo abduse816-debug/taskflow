@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('taskflow.theme') || 'light';</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span>TaskFlow</span>
+    </div>
+    <button class="btn primary block" data-open-task type="button">+ Add task</button>
+    <nav id="nav" aria-label="Views"></nav>
+    <section><h2 class="side-h">Projects</h2><nav id="projects" aria-label="Projects"></nav></section>
+    <div class="profile">
+      <div id="menu" class="menu" role="menu" hidden>
+        <button role="menuitem" data-menu="profile" type="button">Edit profile</button>
+        <button id="resetMenu" role="menuitem" data-menu="reset" type="button">Reset my tasks</button>
+        <button id="signOutMenu" role="menuitem" data-menu="signout" type="button">Sign out</button>
+      </div>
+      <button id="profileBtn" class="profile-btn" aria-haspopup="menu" aria-expanded="false" type="button">
+        <span id="avatar" class="avatar" aria-hidden="true"></span>
+        <span class="who"><strong id="pName"></strong><small id="pRole"></small></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <button id="menuBtn" class="icon-btn only-mobile" aria-label="Open navigation" type="button"></button>
+      <div class="search"><span id="searchIcon" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="Search tasks (press /)" aria-label="Search tasks by title or description"></div>
+      <button id="themeBtn" class="icon-btn" type="button"></button>
+      <button id="authBtn" class="btn primary auth-btn" type="button">Sign in</button>
+      <button class="btn primary only-mobile" data-open-task type="button">Add</button>
+    </div>
+
+    <div id="previewBanner" class="preview-banner" hidden>
+      <span>You’re viewing a read-only preview. Sign in to create and manage your own tasks.</span>
+      <button type="button" data-open-auth>Sign in or sign up</button>
+    </div>
+
+    <header class="page-head"><h1 id="pageTitle">Inbox</h1><p id="pageCount" aria-live="polite"></p></header>
+    <section id="stats" class="stats" aria-label="Overview"></section>
+
+    <form id="quick" class="quick" autocomplete="off">
+      <input id="quickInput" maxlength="120" placeholder="Quick add: type a task and press Enter" aria-label="Quick add task">
+      <button class="btn" type="submit">Add</button>
+    </form>
+
+    <div class="filters" role="group" aria-label="Filters and sorting">
+      <select data-f="status" aria-label="Status"><option value="">Any status</option><option value="open">Open</option><option value="completed">Completed</option></select>
+      <select data-f="priority" aria-label="Priority"><option value="">Any priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      <select data-f="project" id="fProject" aria-label="Project"></select>
+      <select data-f="tag" id="fTag" aria-label="Tag"></select>
+      <select data-f="due" aria-label="Due date"><option value="">Any due date</option><option value="overdue">Overdue</option><option value="today">Today</option><option value="week">Next 7 days</option><option value="none">No due date</option></select>
+      <select data-f="sort" aria-label="Sort by"><option value="due">Sort: due date</option><option value="priority">Sort: priority</option><option value="created">Sort: newest</option></select>
+      <div class="seg-view" role="group" aria-label="View">
+        <button data-view="list" aria-pressed="true" type="button">List</button><button data-view="compact" aria-pressed="false" type="button">Compact</button>
+      </div>
+    </div>
+
+    <ul id="list" class="list" aria-busy="true"></ul>
+  </main>
+</div>
+
+<dialog id="taskDialog" aria-labelledby="taskDialogTitle">
+  <form id="taskForm" novalidate>
+    <div class="dlg-head"><h2 id="taskDialogTitle">New task</h2><button class="icon-btn" type="button" data-close aria-label="Close"></button></div>
+    <div class="field"><label for="tTitle">Title</label><input id="tTitle" maxlength="140" placeholder="What needs to be done?"><p class="err" id="e-tTitle"></p></div>
+    <div class="field"><label for="tDesc">Description (optional)</label><textarea id="tDesc" rows="3"></textarea></div>
+    <div class="row2">
+      <div class="field"><label for="tDate">Due date</label><input id="tDate" type="date"></div>
+      <div class="field"><label for="tTime">Due time</label><input id="tTime" type="time"><p class="err" id="e-tTime"></p></div>
+    </div>
+    <div class="row2">
+      <div class="field"><span class="lbl" id="priLbl">Priority</span>
+        <div class="seg" role="radiogroup" aria-labelledby="priLbl">
+          <label><input type="radio" name="priority" value="low">Low</label><label><input type="radio" name="priority" value="medium" checked>Medium</label><label><input type="radio" name="priority" value="high">High</label>
+        </div></div>
+      <div class="field"><label for="tProject">Project</label><select id="tProject"></select></div>
+    </div>
+    <div class="field"><label for="tTags">Tags (comma separated)</label><input id="tTags" placeholder="design, planning"></div>
+    <div class="field"><span class="lbl">Subtasks</span><ul id="subList" class="sub-edit"></ul>
+      <div class="sub-add"><input id="subNew" placeholder="Add a subtask" aria-label="New subtask"><button class="btn" type="button" id="subAdd">Add subtask</button></div></div>
+    <label class="check"><input type="checkbox" id="tReminder"> Mark with a reminder <small>Shows a bell on the task. No notifications are sent yet.</small></label>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="taskSave" type="submit">Save task</button></div>
+  </form>
+</dialog>
+
+<dialog id="authDialog" aria-labelledby="authTitle">
+  <form id="authForm" novalidate>
+    <div class="dlg-head"><h2 id="authTitle">Welcome back</h2><button class="icon-btn" type="button" data-close aria-label="Close"></button></div>
+    <div class="auth-tabs" role="tablist" aria-label="Account access">
+      <button id="signInTab" class="auth-tab active" type="button" role="tab" aria-selected="true">Sign in</button>
+      <button id="signUpTab" class="auth-tab" type="button" role="tab" aria-selected="false">Create account</button>
+    </div>
+    <p id="authIntro" class="note">Sign in to manage your private tasks.</p>
+    <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" maxlength="254" autocomplete="email" required><p class="err" id="e-authEmail"></p></div>
+    <div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" maxlength="128" autocomplete="current-password" required><p class="err" id="e-authPassword"></p></div>
+    <div id="confirmPasswordRow" class="field" hidden><label for="authConfirm">Confirm password</label><input id="authConfirm" type="password" maxlength="128" autocomplete="new-password"><p class="err" id="e-authConfirm"></p><small class="note">Use at least 12 characters.</small></div>
+    <p id="authMessage" class="err" role="alert"></p>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="authSubmit" type="submit">Sign in</button></div>
+  </form>
+</dialog>
+
+<dialog id="profileDialog" aria-labelledby="profTitle">
+  <form id="profileForm" novalidate>
+    <div class="dlg-head"><h2 id="profTitle">Edit profile</h2><button class="icon-btn" type="button" data-close aria-label="Close"></button></div>
+    <div class="field"><label for="fName">Name</label><input id="fName" maxlength="60"><p class="err" id="e-fName"></p></div>
+    <div class="field"><label for="fColor">Avatar color</label><select id="fColor"><option value="#4F46E5">Indigo</option><option value="#0F766E">Teal</option><option value="#BE185D">Rose</option><option value="#B45309">Amber</option></select></div>
+    <p class="note">Saved to your account. Your email stays linked to your sign-in.</p>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save profile</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDialog" aria-labelledby="confirmMsg">
+  <form method="dialog" class="confirm"><p id="confirmMsg"></p>
+    <div class="dlg-foot"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="confirmOk" value="ok">Delete</button></div></form>
+</dialog>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
