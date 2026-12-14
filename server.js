@@ -9,6 +9,7 @@ const { randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const path = require('node:path');
 
 const app = express();
+app.set('trust proxy', 1);
 const port = Number(process.env.PORT) || 3000;
 const dbOptions = {
   host: process.env.DB_HOST || 'localhost',
@@ -16,13 +17,19 @@ const dbOptions = {
   database: process.env.DB_NAME || 'taskflow',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
-    ssl: process.env.DB_SSL_CA
+  ssl: process.env.DB_SSL_CA
     ? { ca: process.env.DB_SSL_CA }
     : undefined,
   waitForConnections: true,
   connectionLimit: 10,
   dateStrings: true,
 };
+console.log('Database target:', {
+  host: dbOptions.host,
+  port: dbOptions.port,
+  database: dbOptions.database,
+  sslConfigured: Boolean(dbOptions.ssl?.ca),
+});
 const db = mysql.createPool(dbOptions);
 const sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret || Buffer.byteLength(sessionSecret) < 32) {
@@ -333,7 +340,14 @@ app.post('/api/reset', requireAuth, async (req, res, next) => {
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
 app.use((error, _req, res, _next) => {
-  console.error(error.message);
+  console.error('TaskFlow request error:', {
+    message: error.message,
+    code: error.code,
+    errno: error.errno,
+    syscall: error.syscall,
+    address: error.address,
+    port: error.port,
+  });
   const status = error.status || (error.code === 'ER_NO_REFERENCED_ROW_2' ? 400 : 500);
   res.status(status).json({ error: status === 500 ? 'Server error. Check the server terminal.' : error.message });
 });
