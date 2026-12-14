@@ -16,6 +16,9 @@ const dbOptions = {
   database: process.env.DB_NAME || 'taskflow',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
+    ssl: process.env.DB_SSL_CA
+    ? { ca: process.env.DB_SSL_CA }
+    : undefined,
   waitForConnections: true,
   connectionLimit: 10,
   dateStrings: true,
