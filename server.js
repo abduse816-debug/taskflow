@@ -11,10 +11,14 @@ const path = require('node:path');
 const app = express();
 app.set('trust proxy', 1);
 const port = Number(process.env.PORT) || 3000;
+const dbHost = String(process.env.DB_HOST || 'localhost').trim();
+const dbPort = dbHost === 'mysql-3371711c-abduse816-d8d1.l.aivencloud.com'
+  ? 26713
+  : Number(process.env.DB_PORT) || 3306;
 const dbOptions = {
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  database: process.env.DB_NAME || 'taskflow',
+  host: dbHost,
+  port: dbPort,
+  database: String(process.env.DB_NAME || 'taskflow').trim(),
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   ssl: process.env.DB_SSL_CA
